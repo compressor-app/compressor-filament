@@ -3,7 +3,17 @@
     "description": "Official Filament plugin for the Compressor API: compress uploaded files, queue compression from tables and show the quota of the account.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["compressor", "compression", "filament", "filament-plugin", "laravel", "image", "video", "upload", "optimize"],
+    "keywords": [
+        "compressor",
+        "compression",
+        "filament",
+        "filament-plugin",
+        "laravel",
+        "image",
+        "video",
+        "upload",
+        "optimize"
+    ],
     "homepage": "https://compressor.app",
     "authors": [
         {
