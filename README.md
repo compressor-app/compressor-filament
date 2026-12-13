@@ -1,0 +1,182 @@
+# Compressor for Filament
+
+[![Packagist](https://img.shields.io/packagist/v/compressor-app/compressor-filament.svg)](https://packagist.org/packages/compressor-app/compressor-filament) [![CI](https://github.com/compressor-app/compressor-filament/actions/workflows/ci.yml/badge.svg)](https://github.com/compressor-app/compressor-filament/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+> **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-filament)
+
+The official [Filament](https://filamentphp.com) plugin for the [Compressor API](https://compressor.app/docs/api/getting-started).
+Compress the files of an upload field where they are stored, queue compression for the files of selected records, and show the quota of your account on the dashboard. Images, video, audio and documents.
+
+[Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/laravel) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
+
+```php
+use Filament\Forms\Components\FileUpload;
+
+FileUpload::make('photo')
+    ->disk('s3')
+    ->directory('photos')
+    ->compress();
+```
+
+It is built on the [Laravel package](https://github.com/compressor-app/compressor-laravel), which is installed with it. Every setting of the API can be passed as it is written in the API documentation.
+
+## Requirements
+
+- PHP 8.2 or later
+- Laravel 12 or 13
+- Filament 5
+
+## Installation
+
+```sh
+composer require compressor-app/compressor-filament
+```
+
+Add your API key to `.env`. The key is on the API Keys page of the [dashboard](https://app.compressor.app):
+
+```ini
+COMPRESSOR_API_KEY=your-api-key
+```
+
+Check the setup:
+
+```sh
+php artisan compressor:check
+```
+
+`->compress()` on upload fields and the bulk action work right away. To show the quota on the dashboard, add the plugin to your panel:
+
+```php
+use Compressor\Filament\CompressorPlugin;
+
+public function panel(Panel $panel): Panel
+{
+    return $panel
+        // ...
+        ->plugin(CompressorPlugin::make());
+}
+```
+
+## Upload fields
+
+`->compress()` is available on `FileUpload` and on every field that extends `BaseFileUpload`. The file is stored the way the field stores it, with its disk, directory, visibility and file name, and is then compressed where it is stored.
+
+### In the background
+
+By default the file is compressed in a queued job, so saving the form does not wait for it:
+
+```php
+FileUpload::make('video')
+    ->disk('s3')
+    ->compress(['video' => ['compression' => 'high']]);
+```
+
+The job is `Compressor\Laravel\Jobs\CompressFile` of the Laravel package. Its connection and queue come from `compressor.queue` (`COMPRESSOR_QUEUE_CONNECTION`, `COMPRESSOR_QUEUE`), and the `FileCompressed` and `FileCompressionFailed` events of the Laravel package tell you how it went.
+
+A queued compression cannot convert a file to another format: the converted file would get a new extension after the record was saved with the old path. Options with `output.format` are refused in this mode.
+
+### While the form is saved
+
+With `queue: false` the file is compressed during the request, and the path of the result is what the form stores. This is the mode that can convert:
+
+```php
+FileUpload::make('photo')
+    ->image()
+    ->compress(['image' => ['output' => ['format' => 'webp']]], queue: false);
+```
+
+`photos/me.png` is stored as `photos/me.webp`, and the PNG is deleted. Saving the form waits for the API, which is fine for images and too slow for long videos.
+
+Things to know:
+
+- A result that is not smaller is not written. The upload stays as it is.
+- When the compression fails, the upload is kept, the exception is reported with `report()`, and the form is saved with the original file.
+- A file that is already stored is not compressed again when the record is edited.
+- With `->multiple()`, every file is compressed.
+
+### Media library uploads
+
+`->compress()` cannot be used on `SpatieMediaLibraryFileUpload`: its files are stored by the media library, not by the field. Turn on the [media library support](https://github.com/compressor-app/compressor-laravel#media-library) of the Laravel package instead, which compresses originals and conversions:
+
+```ini
+COMPRESSOR_MEDIA_LIBRARY=true
+```
+
+## Bulk action
+
+`CompressBulkAction` queues compression for the files of the selected records of a table:
+
+```php
+use Compressor\Filament\Actions\CompressBulkAction;
+
+public function table(Table $table): Table
+{
+    return $table
+        ->columns([/* ... */])
+        ->toolbarActions([
+            CompressBulkAction::make()
+                ->attribute('photo')
+                ->disk('s3')
+                ->options(['image' => ['compression' => 'high']]),
+        ]);
+}
+```
+
+- `attribute()` names the attribute that holds the path, or an array of paths.
+- `disk()` defaults to the disk Filament stores uploads on.
+- One job is queued per file, and the notification says how many were queued.
+- Like the queued upload, it cannot convert to another format.
+
+It is a Filament action, so `->visible()`, `->authorize()` and the other methods of actions apply.
+
+## Usage widget
+
+The plugin adds a widget to the dashboard of the panel with the quota of the account behind the API key: used, remaining, and whether the quota is given once or every month.
+
+```php
+CompressorPlugin::make()
+    ->authorize(fn () => auth()->user()->isAdmin());   // who sees the widget
+
+CompressorPlugin::make()
+    ->usageWidget(false);                               // no widget
+```
+
+The answer of the API is cached for 60 seconds. Without an API key, or when the API cannot be reached, the widget says so and the dashboard loads as usual.
+
+To place the widget yourself, turn it off in the plugin and add `Compressor\Filament\Widgets\UsageWidget` to a page.
+
+## Translations
+
+The texts of the action and the widget can be changed or translated:
+
+```sh
+php artisan vendor:publish --tag=compressor-filament-translations
+```
+
+## Testing
+
+`Compressor::fake()` of the Laravel package stands in for the API, so nothing leaves the application:
+
+```php
+use Compressor\Laravel\Facades\Compressor;
+use Compressor\Laravel\Jobs\CompressFile;
+use Illuminate\Support\Facades\Queue;
+
+public function test_an_uploaded_photo_is_queued_for_compression(): void
+{
+    Queue::fake();
+    Compressor::fake();
+
+    // Fill and save your form with Livewire::test(...)
+
+    Queue::assertPushed(CompressFile::class, fn (CompressFile $job) => $job->disk === 's3');
+}
+```
+
+## Support
+
+Questions and problems: [compressor.app/help](https://compressor.app/help), or an [issue](https://github.com/compressor-app/compressor-filament/issues) in this repository.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

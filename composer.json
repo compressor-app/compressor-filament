@@ -1,0 +1,58 @@
+{
+    "name": "compressor-app/compressor-filament",
+    "description": "Official Filament plugin for the Compressor API: compress uploaded files, queue compression from tables and show the quota of the account.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["compressor", "compression", "filament", "filament-plugin", "laravel", "image", "video", "upload", "optimize"],
+    "homepage": "https://compressor.app",
+    "authors": [
+        {
+            "name": "Compressor",
+            "homepage": "https://compressor.app"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/compressor-app/compressor-filament/issues",
+        "source": "https://github.com/compressor-app/compressor-filament",
+        "docs": "https://compressor.app/integrations/laravel"
+    },
+    "require": {
+        "php": "^8.2",
+        "compressor-app/compressor-laravel": "^0.1",
+        "filament/filament": "^5.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.14",
+        "orchestra/testbench": "^10.8 || ^11.0",
+        "phpunit/phpunit": "^11.5.3 || ^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Compressor\\Filament\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Compressor\\Filament\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Compressor\\Filament\\CompressorFilamentServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse",
+        "lint": "pint --test",
+        "format": "pint"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
