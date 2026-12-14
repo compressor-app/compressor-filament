@@ -1,11 +1,19 @@
+<div class="filament-hidden">
+
 # Compressor for Filament
 
 [![Packagist](https://img.shields.io/packagist/v/compressor-app/compressor-filament.svg)](https://packagist.org/packages/compressor-app/compressor-filament) [![CI](https://github.com/compressor-app/compressor-filament/actions/workflows/ci.yml/badge.svg)](https://github.com/compressor-app/compressor-filament/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+![Compressor for Filament](https://raw.githubusercontent.com/compressor-app/compressor-filament/main/art/banner.jpg)
+
+</div>
+
 > **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-filament)
 
 The official [Filament](https://filamentphp.com) plugin for the [Compressor API](https://compressor.app/docs/api/getting-started).
-Compress the files of an upload field where they are stored, queue compression for the files of selected records, and show the quota of your account on the dashboard. Images, video, audio and documents.
+Add `->compress()` to an upload field and its files are compressed where they are stored: images, video, audio and PDF documents. The panel then shows what that saved, on the field, in your tables and on a history page, and every file can be restored to its original with one click.
+
+We are the team behind Compressor. File compression and optimization is our entire business, and we build and maintain this plugin ourselves.
 
 [Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/laravel) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
 
@@ -19,6 +27,17 @@ FileUpload::make('photo')
 ```
 
 It is built on the [Laravel package](https://github.com/compressor-app/compressor-laravel), which is installed with it. Every setting of the API can be passed as it is written in the API documentation.
+
+- **One call.** `->compress()` on `FileUpload`, on every field that extends `BaseFileUpload`, and on `SpatieMediaLibraryFileUpload`.
+- **In the background.** Files are compressed in a queued job, so saving the form does not wait. Or while the form is saved, if you prefer.
+- **Feedback on the field.** A line above the files says what compression saved, that a file is in the queue, or why it failed.
+- **Savings in tables.** `SavingsColumn` shows the saving of a file as a badge.
+- **History and restore.** A page lists every compressed file with its size before and after. Originals are kept, so a file can be restored with one click.
+- **Actions and widgets.** Compress or restore the files of one record or of a selection. The dashboard shows the savings and the quota of your account.
+- **Tenancy.** In a panel with tenancy, every tenant sees and restores its own files only.
+- **No binaries.** Nothing to install on the server. The work is done by the API.
+
+![Savings as badges in a table](https://raw.githubusercontent.com/compressor-app/compressor-filament/main/art/table.jpg)
 
 ## Requirements
 
@@ -44,7 +63,7 @@ Check the setup:
 php artisan compressor:check
 ```
 
-`->compress()` on upload fields and the bulk action work right away. To show the quota on the dashboard, add the plugin to your panel:
+`->compress()` on upload fields and the actions work right away. For the "Compressor" page and the dashboard widgets, add the plugin to your panel:
 
 ```php
 use Compressor\Filament\CompressorPlugin;
@@ -181,6 +200,8 @@ php artisan migrate
 FileUpload::make('photo')->compress(feedback: false);
 ```
 
+![The line above an upload field says what compression saved](https://raw.githubusercontent.com/compressor-app/compressor-filament/main/art/field.jpg)
+
 **In a table.** `SavingsColumn` is a badge with the saving of the files of each record. Its name is the attribute that holds the path, or an array of paths:
 
 ```php
@@ -193,6 +214,8 @@ SavingsColumn::make('gallery')->mediaCollection('gallery'),
 ```
 
 **On the "Compressor" page.** The plugin adds a page to the navigation that lists every compressed file: size before and now, the saving, the status (compressing, compressed, failed with the reason), and when. It refreshes by itself, so a file that is waiting turns into a saving without a reload. Each row can be restored to its original or compressed again, and so can a selection.
+
+![The Compressor page lists every compressed file](https://raw.githubusercontent.com/compressor-app/compressor-filament/main/art/history.jpg)
 
 **On the dashboard.** `SavingsWidget` shows the total saved, the size now against the size before, and how many originals are kept.
 
@@ -275,7 +298,7 @@ public function test_an_uploaded_photo_is_queued_for_compression(): void
 
 ## Support
 
-Questions and problems: [compressor.app/help](https://compressor.app/help), or an [issue](https://github.com/compressor-app/compressor-filament/issues) in this repository.
+Write to [support@compressor.app](mailto:support@compressor.app), see [compressor.app/help](https://compressor.app/help), or open an [issue](https://github.com/compressor-app/compressor-filament/issues) in this repository.
 
 ## License
 
