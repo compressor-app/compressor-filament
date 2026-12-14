@@ -7,6 +7,7 @@ namespace Compressor\Filament\Pages;
 use BackedEnum;
 use Compressor\Filament\CompressorPlugin;
 use Compressor\Filament\Savings;
+use Compressor\Filament\Tenancy;
 use Compressor\Filament\Widgets\SavingsWidget;
 use Compressor\Filament\Widgets\UsageWidget;
 use Compressor\Laravel\Compressor;
@@ -26,6 +27,8 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use UnitEnum;
 
@@ -85,7 +88,10 @@ class CompressionHistory extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(Compression::query())
+            ->query(fn (): Builder => Compression::query()->when(
+                Tenancy::current(),
+                fn (Builder $query, Model $tenant) => $query->ownedBy($tenant),
+            ))
             ->defaultSort('updated_at', 'desc')
             ->poll('10s')
             ->columns([
@@ -152,6 +158,10 @@ class CompressionHistory extends Page implements HasTable
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->visible(fn (Compression $record): bool => in_array($record->status, [Compression::FAILED, Compression::RESTORED], true))
                     ->action(function (Compression $record): void {
+                        if (! Tenancy::allows($record)) {
+                            return;
+                        }
+
                         app(Compressor::class)->disk($record->disk)->queue($record->path);
 
                         Notification::make()->success()
@@ -188,7 +198,9 @@ class CompressionHistory extends Page implements HasTable
     {
         $history = app(History::class);
 
-        $restored = $records->filter(fn (Compression $record): bool => $history->restore($record))->count();
+        $restored = $records
+            ->filter(fn (Compression $record): bool => Tenancy::allows($record) && $history->restore($record))
+            ->count();
 
         Notification::make()
             ->{$restored > 0 ? 'success' : 'warning'}()

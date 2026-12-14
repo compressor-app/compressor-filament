@@ -6,7 +6,9 @@ namespace Compressor\Filament\Actions;
 
 use Compressor\Filament\Actions\Concerns\LocatesFiles;
 use Compressor\Filament\Savings;
-use Compressor\Laravel\Compressor;
+use Compressor\Filament\Tenancy;
+use Compressor\Laravel\History;
+use Compressor\Laravel\Models\Compression;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
@@ -50,11 +52,11 @@ class RestoreAction extends Action
         ));
 
         $this->action(function (Model $record): void {
-            $disk = app(Compressor::class)->disk($this->getDiskName());
+            $history = app(History::class);
 
             $this->restoredFilesCount = count(array_filter(
-                $this->paths($record),
-                fn (string $path): bool => $disk->restore($path),
+                $history->findMany($this->getDiskName(), $this->paths($record)),
+                fn (Compression $file): bool => Tenancy::allows($file) && $history->restore($file),
             ));
 
             $this->success();

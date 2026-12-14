@@ -25,6 +25,8 @@ class CompressorPlugin implements Plugin
 
     protected bool $hasHistoryPage = true;
 
+    protected bool $separatesTenants = true;
+
     protected string|UnitEnum|null $navigationGroup = null;
 
     protected ?int $navigationSort = null;
@@ -103,6 +105,18 @@ class CompressorPlugin implements Plugin
     }
 
     /**
+     * In a panel with tenancy, every tenant sees and restores only the
+     * files that were compressed from it. Pass false for one list of all
+     * files, for example in a panel of your own staff.
+     */
+    public function separateTenants(bool $condition = true): static
+    {
+        $this->separatesTenants = $condition;
+
+        return $this;
+    }
+
+    /**
      * The navigation group the "Compressor" page is listed in.
      */
     public function navigationGroup(string|UnitEnum|null $group): static
@@ -146,6 +160,11 @@ class CompressorPlugin implements Plugin
     public function hasHistoryPage(): bool
     {
         return $this->hasHistoryPage;
+    }
+
+    public function separatesTenants(): bool
+    {
+        return $this->separatesTenants;
     }
 
     public function getNavigationGroup(): string|UnitEnum|null

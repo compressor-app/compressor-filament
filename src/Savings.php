@@ -44,6 +44,11 @@ final class Savings
         $error = null;
 
         foreach ($records as $record) {
+            // A path that leads to the file of another tenant says nothing about it.
+            if (! Tenancy::allows($record)) {
+                continue;
+            }
+
             $statuses[$record->status] = ($statuses[$record->status] ?? 0) + 1;
 
             if ($record->isCompressed()) {

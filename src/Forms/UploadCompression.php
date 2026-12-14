@@ -37,10 +37,12 @@ final class UploadCompression
     /**
      * @param  array<string, mixed>|Closure  $options  The settings of the API: image, video, audio, document.
      * @param  bool|Closure  $queue  Compress in a queued job instead of during the request.
+     * @param  bool|Closure  $feedback  Say above the files of the field what compression did to them, and notify after a compression during the request.
      */
     public function __construct(
         private readonly array|Closure $options,
         private readonly bool|Closure $queue,
+        private readonly bool|Closure $feedback = true,
     ) {
         // Options that are known now are checked now, where the field is defined.
         if (is_array($options) && is_bool($queue)) {
@@ -91,7 +93,7 @@ final class UploadCompression
 
             $this->validate($options, $queue);
 
-            return $this->compress($component->getDiskName(), $stored, $options, $queue);
+            return $this->compress($component->getDiskName(), $stored, $options, $queue, (bool) $component->evaluate($this->feedback));
         });
     }
 
@@ -100,7 +102,7 @@ final class UploadCompression
      *
      * @param  array<string, mixed>  $options
      */
-    private function compress(string $disk, string $path, array $options, bool $queue): string
+    private function compress(string $disk, string $path, array $options, bool $queue, bool $feedback): string
     {
         $compressor = app(Compressor::class);
 
@@ -119,7 +121,9 @@ final class UploadCompression
             return $path;
         }
 
-        $this->notify($file);
+        if ($feedback) {
+            $this->notify($file);
+        }
 
         if ($file->path !== $path) {
             // The format changed and the result has a new name. The form keeps
@@ -171,6 +175,10 @@ final class UploadCompression
      */
     private function feedback(BaseFileUpload $component, bool $toMediaLibrary): ?Text
     {
+        if (! $component->evaluate($this->feedback)) {
+            return null;
+        }
+
         $stored = array_values(array_filter(
             Arr::wrap($component->getRawState()),
             fn (mixed $file): bool => is_string($file) && $file !== '',

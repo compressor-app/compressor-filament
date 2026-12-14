@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Compressor\Filament\Widgets;
 
 use Compressor\Filament\CompressorPlugin;
+use Compressor\Filament\Tenancy;
 use Compressor\Laravel\History;
 use Filament\Facades\Filament;
 use Filament\Support\Icons\Heroicon;
@@ -49,7 +50,7 @@ class SavingsWidget extends StatsOverviewWidget
             ];
         }
 
-        $totals = $history->totals();
+        $totals = $history->totals(Tenancy::current());
 
         return [
             Stat::make(__('compressor-filament::savings.widget.saved.label'), UsageWidget::size($totals['saved']))

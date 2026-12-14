@@ -175,7 +175,11 @@ The plugin shows what compression did, in four places. They read the history the
 php artisan migrate
 ```
 
-**On the upload field.** A field with `->compress()` says what happened to the files it holds: "Compressed: 625.6 KB before, 211.7 KB now. 413.9 KB saved (66% smaller).", that a file is waiting in the queue, or why it could not be compressed. A file compressed while the form is saved also sends a notification with the saving.
+**On the upload field.** A field with `->compress()` says what happened to the files it holds: "Compressed: 625.6 KB before, 211.7 KB now. 413.9 KB saved (66% smaller).", that a file is waiting in the queue, or why it could not be compressed. A file compressed while the form is saved also sends a notification with the saving. To leave both out on a field, pass `feedback: false`:
+
+```php
+FileUpload::make('photo')->compress(feedback: false);
+```
 
 **In a table.** `SavingsColumn` is a badge with the saving of the files of each record. Its name is the attribute that holds the path, or an array of paths:
 
@@ -200,6 +204,16 @@ Before compression replaces a file, the Laravel package keeps the original (see 
 use Compressor\Filament\Actions\RestoreAction;
 
 RestoreAction::make()->attribute('photo')->disk('s3'),
+```
+
+### Panels with tenancy
+
+In a panel with [tenancy](https://filamentphp.com/docs/panels/tenancy), a file belongs to the tenant it was queued or compressed from. Every tenant then sees its own files only: on the "Compressor" page, in the savings on the dashboard, in `SavingsColumn`, and `RestoreAction` does not restore a file of another tenant. Nothing has to be set up.
+
+Files compressed outside a panel, on the command line or in your own code, belong to no tenant and are in no tenant's list. To give them an owner, see `resolveOwnerUsing()` in the documentation of the Laravel package. For one list of all files, for example in a panel of your own staff:
+
+```php
+CompressorPlugin::make()->separateTenants(false);
 ```
 
 ### Leaving parts out

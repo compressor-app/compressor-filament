@@ -187,6 +187,81 @@ class SavingsTest extends TestCase
             ->assertSee('Waiting to be compressed in the background.');
     }
 
+    public function test_the_line_above_the_files_and_the_notification_can_be_turned_off(): void
+    {
+        Compressor::fake([['contents' => str_repeat('s', 400)]]);
+        UploadForm::$field = fn () => FileUpload::make('photo')->compress(queue: false, feedback: false);
+
+        Livewire::test(UploadForm::class)
+            ->fillForm(['photo' => [UploadedFile::fake()->createWithContent('a.png', str_repeat('a', 1000))]])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotNotified()
+            ->assertDontSee('Compressed:');
+
+        $this->assertSame(1, Compression::query()->compressed()->count());
+    }
+
+    public function test_every_tenant_sees_and_restores_only_its_own_files(): void
+    {
+        [$first, $second] = $this->tenants();
+
+        Filament::setTenant($first, isQuiet: true);
+        $this->compressed('first.jpg', 1000, 400);
+
+        Filament::setTenant($second, isQuiet: true);
+        $this->compressed('second.jpg', 1000, 100);
+
+        // Compressed on the command line: nobody's.
+        Filament::setTenant(null, isQuiet: true);
+        $this->compressed('nobody.jpg', 1000, 500);
+
+        Filament::setTenant($first, isQuiet: true);
+
+        Livewire::test(CompressionHistory::class)
+            ->assertCanSeeTableRecords(Compression::where('path', 'first.jpg')->get())
+            ->assertCanNotSeeTableRecords(Compression::where('path', '!=', 'first.jpg')->get());
+
+        Livewire::test(SavingsWidget::class)->assertSee('600 B')->assertSee('60% smaller, in 1 file');
+
+        // A record of this tenant that points at files of the other one, and at a file of nobody.
+        $photo = Photo::create(['path' => 'second.jpg', 'gallery' => ['second.jpg', 'nobody.jpg']]);
+        PhotosTable::$column = fn () => SavingsColumn::make('path');
+        PhotosTable::$recordAction = fn () => RestoreAction::make()->attribute('gallery');
+
+        Livewire::test(PhotosTable::class)
+            ->assertTableColumnStateSet('path', null, $photo)
+            ->callTableAction('restoreOriginal', $photo)
+            ->assertNotified('1 file restored to its original');
+
+        $this->assertSame(100, Storage::disk('uploads')->size('second.jpg'));
+        $this->assertSame(1000, Storage::disk('uploads')->size('nobody.jpg'));
+    }
+
+    public function test_tenants_are_not_separated_when_the_plugin_is_told_so(): void
+    {
+        [$first, $second] = $this->tenants();
+
+        Filament::setTenant($first, isQuiet: true);
+        $this->compressed('first.jpg', 1000, 400);
+
+        Filament::setTenant($second, isQuiet: true);
+        Filament::getCurrentOrDefaultPanel()->getPlugin('compressor')->separateTenants(false);
+
+        Livewire::test(CompressionHistory::class)->assertCanSeeTableRecords(Compression::all());
+
+        Filament::getCurrentOrDefaultPanel()->getPlugin('compressor')->separateTenants();
+    }
+
+    /**
+     * @return array{0: Photo, 1: Photo}
+     */
+    private function tenants(): array
+    {
+        // Any model can be a tenant; the photos stand in for teams here.
+        return [Photo::create(['path' => 'team-1']), Photo::create(['path' => 'team-2'])];
+    }
+
     private function compressed(string $path, int $before, int $after): void
     {
         Storage::disk('uploads')->put($path, str_repeat('a', $before));
