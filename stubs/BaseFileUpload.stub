@@ -1,0 +1,8 @@
+<?php
+
+namespace Filament\Forms\Components;
+
+/**
+ * @method static compress(array<string, mixed>|\Closure $options = [], bool|\Closure $queue = true) Compress the uploads of the field with the Compressor API.
+ */
+class BaseFileUpload {}

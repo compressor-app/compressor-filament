@@ -10,7 +10,6 @@ use Compressor\Filament\Tests\Fixtures\UploadForm;
 use Compressor\Laravel\Facades\Compressor;
 use Compressor\Laravel\Jobs\CompressFile;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
@@ -18,7 +17,6 @@ use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
-use LogicException;
 
 class UploadTest extends TestCase
 {
@@ -277,14 +275,32 @@ class UploadTest extends TestCase
         }
     }
 
-    public function test_the_media_library_field_points_to_the_media_library_support(): void
+    public function test_options_and_the_queue_can_depend_on_the_form(): void
     {
-        require_once __DIR__.'/Fixtures/SpatieMediaLibraryFileUpload.php';
+        Queue::fake();
+        $fake = Compressor::fake([['contents' => 'small']]);
 
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('compress() cannot be used on SpatieMediaLibraryFileUpload');
+        $this->save(
+            fn () => FileUpload::make('photo')->compress(
+                fn (TemporaryUploadedFile $file): array => ['image' => ['compression' => str_ends_with($file->getClientOriginalName(), '.png') ? 'ultra' : 'medium']],
+                queue: fn (): bool => false,
+            ),
+            [$this->file('me.png', 'the original bytes')],
+        );
 
-        SpatieMediaLibraryFileUpload::make('photo')->compress();
+        Queue::assertNotPushed(CompressFile::class);
+        $fake->assertUploaded(fn (string $name, array $options): bool => $options['image'] === ['compression' => 'ultra']);
+    }
+
+    public function test_options_from_a_closure_are_checked_when_the_form_is_saved(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('image.output.format');
+
+        $this->save(
+            fn () => FileUpload::make('photo')->compress(fn (): array => self::WEBP),
+            [$this->file('me.png', 'the original bytes')],
+        );
     }
 
     /**

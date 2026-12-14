@@ -10,23 +10,35 @@ permissions:
 
 jobs:
   test:
-    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}, ${{ matrix.stability }}
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}, Filament ${{ matrix.filament }}, ${{ matrix.stability }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         php: ["8.3", "8.4", "8.5"]
         laravel: ["12", "13"]
+        filament: ["5"]
         stability: [prefer-stable]
         include:
           - php: "8.2"
             laravel: "12"
+            filament: "5"
+            stability: prefer-stable
+          - php: "8.4"
+            laravel: "13"
+            filament: "4"
+            stability: prefer-stable
+          - php: "8.3"
+            laravel: "12"
+            filament: "4"
             stability: prefer-stable
           - php: "8.2"
             laravel: "12"
+            filament: "4"
             stability: prefer-lowest
           - php: "8.3"
             laravel: "13"
+            filament: "5"
             stability: prefer-lowest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +59,7 @@ jobs:
         run: composer remove --dev laravel/pint --no-update
 
       - name: Install dependencies
-        run: composer update --no-interaction --no-progress --prefer-dist --${{ matrix.stability }} --with "laravel/framework:^${{ matrix.laravel }}.0"
+        run: composer update --no-interaction --no-progress --prefer-dist --${{ matrix.stability }} --with "laravel/framework:^${{ matrix.laravel }}.0" --with "filament/filament:^${{ matrix.filament }}.0" --with "filament/spatie-laravel-media-library-plugin:^${{ matrix.filament }}.0"
 
       - name: Lint
         if: matrix.stability == 'prefer-stable' && matrix.php == '8.4'

@@ -70,12 +70,12 @@ class UsageWidget extends StatsOverviewWidget
         $remaining = (int) ($quota['remaining'] ?? 0);
 
         return [
-            Stat::make(__('compressor-filament::widget.used.label'), Number::fileSize($used, 1))
+            Stat::make(__('compressor-filament::widget.used.label'), self::size($used))
                 ->description(__('compressor-filament::widget.used.description', [
-                    'limit' => Number::fileSize($limit, 1),
+                    'limit' => self::size($limit),
                     'percent' => Number::percentage($limit > 0 ? min(100, $used / $limit * 100) : 0, 0),
                 ])),
-            Stat::make(__('compressor-filament::widget.remaining.label'), Number::fileSize($remaining, 1))
+            Stat::make(__('compressor-filament::widget.remaining.label'), self::size($remaining))
                 ->description(__('compressor-filament::widget.remaining.description', [
                     'key' => (string) ($account['key']['name'] ?? ''),
                 ]))
@@ -104,6 +104,26 @@ class UsageWidget extends StatsOverviewWidget
             ]),
             default => __('compressor-filament::widget.period.month_description'),
         });
+    }
+
+    /**
+     * A number of bytes the way the Compressor dashboard writes it: in
+     * decimal units, so that a quota of 200 MB reads "200 MB".
+     */
+    public static function size(int $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $value = (float) max(0, $bytes);
+        $unit = 0;
+
+        while ($value >= 1000 && $unit < count($units) - 1) {
+            $value /= 1000;
+            $unit++;
+        }
+
+        $number = number_format($value, $unit === 0 ? 0 : 1);
+
+        return (str_ends_with($number, '.0') ? substr($number, 0, -2) : $number).' '.$units[$unit];
     }
 
     protected function notice(string $key): Stat

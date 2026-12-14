@@ -17,7 +17,7 @@ class UsageWidgetTest extends TestCase
         AccountFake::install(['limit' => 15_000_000_000, 'used' => 3_000_000_000, 'remaining' => 12_000_000_000, 'period' => 'month', 'resets_at' => null]);
 
         Livewire::test(UsageWidget::class)
-            ->assertSeeInOrder(['Compressor', 'Quota used', '2.8 GB', '20% of 14.0 GB', 'Quota remaining', '11.2 GB', 'API key: Production', 'Quota period', 'Monthly', 'Starts again every month']);
+            ->assertSeeInOrder(['Compressor', 'Quota used', '3 GB', '20% of 15 GB', 'Quota remaining', '12 GB', 'API key: Production', 'Quota period', 'Monthly', 'Starts again every month']);
     }
 
     public function test_it_shows_when_an_annual_plan_starts_its_next_month(): void
@@ -32,7 +32,7 @@ class UsageWidgetTest extends TestCase
         AccountFake::install(['limit' => 200_000_000, 'used' => 200_000_000, 'remaining' => 0, 'period' => 'once', 'resets_at' => null]);
 
         Livewire::test(UsageWidget::class)
-            ->assertSeeInOrder(['100% of 190.7 MB', '0 B', 'One-time', 'Given once, does not start again'])
+            ->assertSeeInOrder(['100% of 200 MB', '0 B', 'One-time', 'Given once, does not start again'])
             ->assertDontSee('Monthly');
     }
 

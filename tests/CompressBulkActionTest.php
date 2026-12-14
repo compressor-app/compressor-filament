@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Compressor\Filament\Tests;
 
+use Compressor\Filament\Actions\CompressAction;
 use Compressor\Filament\Actions\CompressBulkAction;
 use Compressor\Filament\Tests\Fixtures\Photo;
 use Compressor\Filament\Tests\Fixtures\PhotosTable;
@@ -22,6 +23,9 @@ class CompressBulkActionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        PhotosTable::$action = null;
+        PhotosTable::$recordAction = null;
 
         Schema::create('photos', function (Blueprint $table): void {
             $table->id();
@@ -126,5 +130,31 @@ class CompressBulkActionTest extends TestCase
         $this->expectExceptionMessage('call attribute() with the attribute that holds the path');
 
         CompressBulkAction::make()->getAttribute();
+    }
+
+    public function test_the_action_of_a_record_queues_its_files(): void
+    {
+        Queue::fake();
+
+        PhotosTable::$recordAction = fn () => CompressAction::make()->attribute('gallery')->disk('s3');
+
+        Livewire::test(PhotosTable::class)
+            ->callTableAction('compress', Photo::query()->findOrFail(1))
+            ->assertNotified('2 files queued for compression');
+
+        $this->assertSame(
+            ['gallery/1a.jpg', 'gallery/1b.jpg'],
+            Queue::pushed(CompressFile::class)->map(fn (CompressFile $job): string => $job->path)->all(),
+        );
+    }
+
+    public function test_the_action_of_a_record_cannot_convert_the_format(): void
+    {
+        PhotosTable::$recordAction = fn () => CompressAction::make()->attribute('path')->options(['image' => ['output' => ['format' => 'webp']]]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('CompressAction');
+
+        Livewire::test(PhotosTable::class)->callTableAction('compress', Photo::query()->findOrFail(1));
     }
 }

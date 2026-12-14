@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Compressor\Filament\Tests\Fixtures;
 
 use Closure;
+use Compressor\Filament\Actions\CompressAction;
 use Compressor\Filament\Actions\CompressBulkAction;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -28,12 +29,16 @@ class PhotosTable extends Component implements HasActions, HasSchemas, HasTable
     /** @var (Closure(): CompressBulkAction)|null */
     public static ?Closure $action = null;
 
+    /** @var (Closure(): CompressAction)|null */
+    public static ?Closure $recordAction = null;
+
     public function table(Table $table): Table
     {
         return $table
             ->query(Photo::query())
             ->columns([TextColumn::make('path')])
-            ->toolbarActions([(self::$action)()]);
+            ->recordActions(self::$recordAction ? [(self::$recordAction)()] : [])
+            ->toolbarActions(self::$action ? [(self::$action)()] : []);
     }
 
     public function render(): string

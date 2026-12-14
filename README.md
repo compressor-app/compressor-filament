@@ -24,7 +24,7 @@ It is built on the [Laravel package](https://github.com/compressor-app/compresso
 
 - PHP 8.2 or later
 - Laravel 12 or 13
-- Filament 5
+- Filament 4 or 5
 
 ## Installation
 
@@ -75,6 +75,18 @@ The job is `Compressor\Laravel\Jobs\CompressFile` of the Laravel package. Its co
 
 A queued compression cannot convert a file to another format: the converted file would get a new extension after the record was saved with the old path. Options with `output.format` are refused in this mode.
 
+### Options that depend on the form
+
+Both arguments take a closure, which gets what Filament injects into the closures of a field (`$get`, `$record`, `$state`) and the uploaded `$file`:
+
+```php
+FileUpload::make('photo')
+    ->compress(
+        fn (Get $get): array => ['image' => ['compression' => $get('is_print') ? 'medium' : 'ultra']],
+        queue: fn (Get $get): bool => ! $get('publish_now'),
+    );
+```
+
 ### While the form is saved
 
 With `queue: false` the file is compressed during the request, and the path of the result is what the form stores. This is the mode that can convert:
@@ -96,23 +108,49 @@ Things to know:
 
 ### Media library uploads
 
-`->compress()` cannot be used on `SpatieMediaLibraryFileUpload`: its files are stored by the media library, not by the field. Turn on the [media library support](https://github.com/compressor-app/compressor-laravel#media-library) of the Laravel package instead, which compresses originals and conversions:
+`->compress()` also works on `SpatieMediaLibraryFileUpload`, the field of `filament/spatie-laravel-media-library-plugin`. The original of the media item is compressed after the media library stored it, and after its conversions were made from it:
+
+```php
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+
+SpatieMediaLibraryFileUpload::make('photos')
+    ->collection('photos')
+    ->multiple()
+    ->compress();
+```
+
+The field takes no options here: media library files are compressed with `compressor.media_library.options` of the Laravel package, and keep their format.
+
+To compress the conversions as well, and every file added outside Filament, turn on the [media library support](https://github.com/compressor-app/compressor-laravel#media-library) of the Laravel package. The field then leaves the work to it:
 
 ```ini
 COMPRESSOR_MEDIA_LIBRARY=true
 ```
 
-## Bulk action
+### Static analysis
 
-`CompressBulkAction` queues compression for the files of the selected records of a table:
+`compress()` is added to the fields at runtime, so PHPStan and Larastan do not know it. The package ships an extension that declares it. With `phpstan/extension-installer` it is loaded on its own; otherwise include it:
+
+```neon
+includes:
+    - vendor/compressor-app/compressor-filament/extension.neon
+```
+
+## Actions
+
+`CompressBulkAction` queues compression for the files of the selected records of a table, and `CompressAction` for the files of one record:
 
 ```php
+use Compressor\Filament\Actions\CompressAction;
 use Compressor\Filament\Actions\CompressBulkAction;
 
 public function table(Table $table): Table
 {
     return $table
         ->columns([/* ... */])
+        ->recordActions([
+            CompressAction::make()->attribute('photo')->disk('s3'),
+        ])
         ->toolbarActions([
             CompressBulkAction::make()
                 ->attribute('photo')
@@ -125,9 +163,9 @@ public function table(Table $table): Table
 - `attribute()` names the attribute that holds the path, or an array of paths.
 - `disk()` defaults to the disk Filament stores uploads on.
 - One job is queued per file, and the notification says how many were queued.
-- Like the queued upload, it cannot convert to another format.
+- Like the queued upload, they cannot convert to another format.
 
-It is a Filament action, so `->visible()`, `->authorize()` and the other methods of actions apply.
+Both are Filament actions, so `->visible()`, `->authorize()` and the other methods of actions apply.
 
 ## Usage widget
 

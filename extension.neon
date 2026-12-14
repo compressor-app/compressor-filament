@@ -1,0 +1,5 @@
+# Tells PHPStan about ->compress() on upload fields, which is added at runtime.
+# Loaded on its own with phpstan/extension-installer.
+parameters:
+    stubFiles:
+        - stubs/BaseFileUpload.stub
