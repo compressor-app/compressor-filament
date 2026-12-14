@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/compressor-app/compressor-filament/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* media library upload fields, dynamic options, a record action and Filament 4 ([08cc289](https://github.com/compressor-app/compressor-filament/commit/08cc289ed238493685e0e11f8d7e5ffa7b468a3a))
+
 ## 0.1.0 (2026-12-13)
 
 
