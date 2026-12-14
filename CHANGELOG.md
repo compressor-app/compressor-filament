@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/compressor-app/compressor-filament/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* savings on upload fields and in tables, a Compressor page with history and restore, and a savings widget ([359c6cd](https://github.com/compressor-app/compressor-filament/commit/359c6cd590f1de6dbacc023056a34d83ad20421c))
+* separate tenants in the history, the widget, the column and restore, and a switch for the feedback on upload fields ([f366967](https://github.com/compressor-app/compressor-filament/commit/f3669674c036aaefa3f6055ca31e6df46273712e))
+
 ## [0.2.0](https://github.com/compressor-app/compressor-filament/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
