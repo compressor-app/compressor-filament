@@ -167,6 +167,54 @@ public function table(Table $table): Table
 
 Both are Filament actions, so `->visible()`, `->authorize()` and the other methods of actions apply.
 
+## Savings, history and restore
+
+The plugin shows what compression did, in four places. They read the history the Laravel package keeps, so create its table once:
+
+```bash
+php artisan migrate
+```
+
+**On the upload field.** A field with `->compress()` says what happened to the files it holds: "Compressed: 625.6 KB before, 211.7 KB now. 413.9 KB saved (66% smaller).", that a file is waiting in the queue, or why it could not be compressed. A file compressed while the form is saved also sends a notification with the saving.
+
+**In a table.** `SavingsColumn` is a badge with the saving of the files of each record. Its name is the attribute that holds the path, or an array of paths:
+
+```php
+use Compressor\Filament\Tables\Columns\SavingsColumn;
+
+SavingsColumn::make('photo')->disk('s3'),
+
+// A collection of the media library:
+SavingsColumn::make('gallery')->mediaCollection('gallery'),
+```
+
+**On the "Compressor" page.** The plugin adds a page to the navigation that lists every compressed file: size before and now, the saving, the status (compressing, compressed, failed with the reason), and when. It refreshes by itself, so a file that is waiting turns into a saving without a reload. Each row can be restored to its original or compressed again, and so can a selection.
+
+**On the dashboard.** `SavingsWidget` shows the total saved, the size now against the size before, and how many originals are kept.
+
+### Restore
+
+Before compression replaces a file, the Laravel package keeps the original (see [its documentation](https://github.com/compressor-app/compressor-laravel#savings-originals-and-restore) for where, and how to turn that off). `RestoreAction` puts it back for the files of one record, and only shows on records that have an original:
+
+```php
+use Compressor\Filament\Actions\RestoreAction;
+
+RestoreAction::make()->attribute('photo')->disk('s3'),
+```
+
+### Leaving parts out
+
+```php
+CompressorPlugin::make()
+    ->historyPage(false)     // no "Compressor" page
+    ->savingsWidget(false)   // no savings on the dashboard
+    ->usageWidget(false)     // no quota on the dashboard
+    ->navigationGroup('Settings')
+    ->navigationSort(90);
+```
+
+`authorize()` decides who sees the page and both widgets.
+
 ## Usage widget
 
 The plugin adds a widget to the dashboard of the panel with the quota of the account behind the API key: used, remaining, and whether the quota is given once or every month.

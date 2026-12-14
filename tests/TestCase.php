@@ -65,6 +65,14 @@ abstract class TestCase extends Orchestra
     }
 
     /**
+     * Creates the table the Laravel package records compressions in.
+     */
+    protected function createHistoryTable(): void
+    {
+        (require __DIR__.'/../vendor/compressor-app/compressor-laravel/database/migrations/2026_12_14_000000_create_compressor_files_table.php')->up();
+    }
+
+    /**
      * The plugin as the panel of the test registers it.
      */
     protected function plugin(): CompressorPlugin

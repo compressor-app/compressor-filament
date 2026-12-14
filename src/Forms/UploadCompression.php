@@ -6,10 +6,17 @@ namespace Compressor\Filament\Forms;
 
 use Closure;
 use Compressor\Filament\CompressionOptions;
+use Compressor\Filament\Savings;
+use Compressor\Filament\Widgets\UsageWidget;
+use Compressor\Laravel\CompressedFile;
 use Compressor\Laravel\Compressor;
+use Compressor\Laravel\History;
 use Compressor\Laravel\MediaLibrary\Jobs\CompressMedia;
 use Compressor\Laravel\MediaLibrary\MediaLibrary;
 use Filament\Forms\Components\BaseFileUpload;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Text;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -61,6 +68,10 @@ final class UploadCompression
             );
         }
 
+        // Between the label and the files: what compression did to them. The place
+        // under the field is left to the helper text.
+        $field->aboveContent(fn (BaseFileUpload $component): ?Text => $this->feedback($component, $toMediaLibrary));
+
         return $field->saveUploadedFileUsing(function (BaseFileUpload $component, TemporaryUploadedFile $file) use ($store, $toMediaLibrary): mixed {
             $stored = $component->evaluate($store, ['file' => $file]);
 
@@ -108,6 +119,8 @@ final class UploadCompression
             return $path;
         }
 
+        $this->notify($file);
+
         if ($file->path !== $path) {
             // The format changed and the result has a new name. The form keeps
             // the result, so the original is of no use any more.
@@ -136,6 +149,8 @@ final class UploadCompression
         }
 
         if ($queue) {
+            app(History::class)->queued($media->disk, $media->getPathRelativeToRoot());
+
             CompressMedia::forMedia($media, waitUntil: time() + $mediaLibrary->waitForConversions());
 
             return;
@@ -147,6 +162,70 @@ final class UploadCompression
             // The media item is stored already: a failed compression must not lose it.
             report($exception);
         }
+    }
+
+    /**
+     * The line above the files of the field: the savings of the files it holds, that
+     * they are waiting, or why they could not be compressed. Null when
+     * nothing is known about them.
+     */
+    private function feedback(BaseFileUpload $component, bool $toMediaLibrary): ?Text
+    {
+        $stored = array_values(array_filter(
+            Arr::wrap($component->getRawState()),
+            fn (mixed $file): bool => is_string($file) && $file !== '',
+        ));
+
+        if ($stored === []) {
+            return null;
+        }
+
+        $savings = $toMediaLibrary ? $this->mediaSavings($stored) : Savings::of($component->getDiskName(), $stored);
+        $text = $savings->text();
+
+        if ($text === null) {
+            return null;
+        }
+
+        return Text::make($text)->color($savings->color());
+    }
+
+    /**
+     * @param  array<int, string>  $uuids  The media items the field holds.
+     */
+    private function mediaSavings(array $uuids): Savings
+    {
+        $records = [];
+
+        foreach (app(MediaLibrary::class)->model()::query()->whereIn('uuid', $uuids)->get()->groupBy('disk') as $disk => $items) {
+            $paths = $items->map(fn (Media $media): string => $media->getPathRelativeToRoot())->all();
+
+            array_push($records, ...array_values(app(History::class)->findMany((string) $disk, $paths)));
+        }
+
+        return Savings::from($records);
+    }
+
+    /**
+     * Tells the user what a compression during the request saved.
+     */
+    private function notify(CompressedFile $file): void
+    {
+        if (! $file->written || $file->savedBytes() <= 0) {
+            return;
+        }
+
+        $after = (int) ($file->job->output['size'] ?? 0);
+
+        Notification::make()
+            ->success()
+            ->title(__('compressor-filament::savings.notification.title', ['name' => basename($file->path)]))
+            ->body(__('compressor-filament::savings.notification.body', [
+                'before' => UsageWidget::size($after + $file->savedBytes()),
+                'after' => UsageWidget::size($after),
+                'percent' => (int) round($file->savedPercent()),
+            ]))
+            ->send();
     }
 
     /**
