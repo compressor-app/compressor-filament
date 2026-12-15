@@ -300,6 +300,8 @@ public function test_an_uploaded_photo_is_queued_for_compression(): void
 
 Write to [support@compressor.app](mailto:support@compressor.app), see [compressor.app/help](https://compressor.app/help), or open an [issue](https://github.com/compressor-app/compressor-filament/issues) in this repository.
 
+To report a security problem, see [SECURITY.md](https://github.com/compressor-app/compressor-filament/blob/main/SECURITY.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
