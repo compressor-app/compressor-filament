@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/compressor-app/compressor-filament/compare/v0.3.0...v0.3.1) (2026-12-15)
+
+
+### Continuous Integration
+
+* pin the GitHub Actions to commits, add Dependabot and a security policy ([dd50870](https://github.com/compressor-app/compressor-filament/commit/dd50870581b7840fcf1797429692a8f3b36958f9))
+
 ## [0.3.0](https://github.com/compressor-app/compressor-filament/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
