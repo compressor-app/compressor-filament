@@ -14,7 +14,7 @@
         "upload",
         "optimize"
     ],
-    "homepage": "https://compressor.app",
+    "homepage": "https://compressor.app/integrations/filament",
     "authors": [
         {
             "name": "Compressor",
@@ -24,7 +24,7 @@
     "support": {
         "issues": "https://github.com/compressor-app/compressor-filament/issues",
         "source": "https://github.com/compressor-app/compressor-filament",
-        "docs": "https://compressor.app/integrations/laravel"
+        "docs": "https://compressor.app/integrations/filament"
     },
     "require": {
         "php": "^8.2",
