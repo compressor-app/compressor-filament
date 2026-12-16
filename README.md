@@ -10,12 +10,14 @@
 
 > **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-filament)
 
+[![Watch the 32-second video: Compressor for Filament](https://compressor.app/assets/images/videos/filament-play.jpg)](https://compressor.app/videos/filament)
+
 The official [Filament](https://filamentphp.com) plugin for the [Compressor API](https://compressor.app/docs/api/getting-started).
 Add `->compress()` to an upload field and its files are compressed where they are stored: images, video, audio and PDF documents. The panel then shows what that saved, on the field, in your tables and on a history page, and every file can be restored to its original with one click.
 
 We are the team behind Compressor. File compression and optimization is our entire business, and we build and maintain this plugin ourselves.
 
-[Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/laravel) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
+[Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/filament) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
 
 ```php
 use Filament\Forms\Components\FileUpload;
