@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/compressor-app/compressor-filament/compare/v0.3.1...v0.3.2) (2026-12-16)
+
+
+### Miscellaneous Chores
+
+* point the homepage at the integration page ([c5091ee](https://github.com/compressor-app/compressor-filament/commit/c5091ee794cafe3160a86edeb6089f236bcab117))
+
 ## [0.3.1](https://github.com/compressor-app/compressor-filament/compare/v0.3.0...v0.3.1) (2026-12-15)
 
 
